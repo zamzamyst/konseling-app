@@ -12,10 +12,10 @@ class AuthController extends Controller
 {
     private const BERANDA = ['mahasiswa' => 'mahasiswa.beranda', 'konselor' => 'konselor.jadwal', 'admin' => 'admin.beranda'];
 
-    // shortcut: SSO Microsoft belum dipasang; di local/testing langsung masuk sebagai akun demo. Ganti dengan Socialite (microsoft-azure).
+    // shortcut: SSO Microsoft belum dipasang; di local/testing atau DEMO_LOGIN=true langsung masuk sebagai akun demo. Ganti dengan Socialite (microsoft-azure).
     public function sso(Request $request)
     {
-        abort_unless(app()->environment('local', 'testing'), 404);
+        abort_unless(app()->environment('local', 'testing') || config('app.demo_login'), 404);
         $peran = $request->query('peran') === 'konselor' ? 'konselor' : 'mahasiswa';
         $user = $peran === 'konselor'
             ? User::where('peran', 'konselor')->whereHas('konselor', fn ($q) => $q->where('aktif', true))->orderBy('id')->first()

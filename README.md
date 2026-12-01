@@ -8,7 +8,7 @@ Tahap saat ini: semua layar membaca dan menulis basis data (data dummy dari seed
 
 | Peran | Cara masuk |
 |---|---|
-| Mahasiswa (Rizky Pratama) | `/masuk` → pilih Mahasiswa → Masuk dengan akun Microsoft (login demo, hanya `local`/`testing`) |
+| Mahasiswa (Rizky Pratama) | `/masuk` → pilih Mahasiswa → Masuk dengan akun Microsoft (login demo: aktif di `local`/`testing` atau saat `DEMO_LOGIN=true`) |
 | Konselor (Dewi Anggraini) | `/masuk` → pilih Konselor → Masuk dengan akun Microsoft (login demo) |
 | Admin | `/admin/masuk` · `admin.konseling@telkomuniversity.ac.id` · kata sandi dari `SEED_ADMIN_PASSWORD` (bawaan `password`) |
 
@@ -23,6 +23,19 @@ npm run build        # atau: npm run dev
 php artisan serve    # http://localhost:8000
 php artisan test
 ```
+
+## Deploy ke Vercel + Supabase
+
+1. Supabase → Project Settings → Database → Connect → **Session pooler** (port 5432). Jangan pakai Transaction pooler (6543) atau direct connection (IPv6 saja).
+2. Isi tabel dari lokal sekali (ganti kata sandi admin dulu, repo ini publik):
+   ```bash
+   DB_CONNECTION=pgsql DB_HOST=aws-0-<region>.pooler.supabase.com DB_PORT=5432 DB_DATABASE=postgres \
+   DB_USERNAME=postgres.<project-ref> DB_PASSWORD=<sandi-db> DB_SSLMODE=require \
+   SEED_ADMIN_PASSWORD=<sandi-admin-baru> php artisan migrate:fresh --seed --force
+   ```
+3. Vercel → Import repo. `vercel.json` sudah mengatur runtime `vercel-php`, path `/tmp`, dan `DB_CONNECTION=pgsql`. Isi Environment Variables:
+   `APP_KEY` (hasil `php artisan key:generate --show`), `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `APP_LOCALE=id`, `DEMO_LOGIN=true`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
+4. Aset CSS/JS diambil dari `public/build` yang ikut di-commit. Setelah mengubah tampilan, jalankan `npm run build` lalu commit.
 
 ## Struktur
 

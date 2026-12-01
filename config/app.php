@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'Asia/Jakarta',
 
+    // Prototipe: izinkan login akun demo (mahasiswa/konselor) di luar local, mis. di Vercel
+    'demo_login' => (bool) env('DEMO_LOGIN', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

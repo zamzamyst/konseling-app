@@ -72,6 +72,16 @@ class ScreensTest extends TestCase
         $this->assertAuthenticatedAs($this->konselor());
     }
 
+    public function test_demo_login_only_outside_local_when_flag_is_on(): void
+    {
+        app()['env'] = 'production';
+        config(['app.demo_login' => false]);
+        $this->get('/masuk/sso?peran=mahasiswa')->assertNotFound();
+        config(['app.demo_login' => true]);
+        $this->get('/masuk/sso?peran=mahasiswa')->assertRedirect('/mahasiswa');
+        $this->assertAuthenticatedAs($this->mahasiswa());
+    }
+
     public function test_registration_succeeds_once_and_second_student_is_rejected(): void
     {
         $slot = SlotJadwal::where('aktif', true)->where('mulai', '>', now()->addDay())->doesntHave('registrasiAktif')->first();
