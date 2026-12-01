@@ -1,0 +1,198 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\LaporanKonseling;
+use App\Models\Registrasi;
+use App\Models\SlotJadwal;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+// Halaman terhubung ke basis data hasil DummySeeder; waktu dibekukan agar data relatif terhadap "sekarang" stabil
+class ScreensTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected $seed = true;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2026-12-01 09:00:00');
+    }
+
+    private function mahasiswa(): User { return User::where('nim', '1202220137')->first(); }
+    private function konselor(): User { return User::where('email', 'dewi.anggraini@telkomuniversity.ac.id')->first(); }
+    private function admin(): User { return User::where('email', 'admin.konseling@telkomuniversity.ac.id')->first(); }
+
+    public function test_every_screen_renders_for_its_role(): void
+    {
+        $rizky = $this->mahasiswa();
+        $hasil = LaporanKonseling::berstatus('Disetujui')->whereHas('registrasi', fn ($q) => $q->where('mahasiswa_id', $rizky->id))->first();
+        foreach (['/mahasiswa', '/mahasiswa/registrasi', '/mahasiswa/riwayat', "/mahasiswa/hasil/{$hasil->id}"] as $url) {
+            $this->actingAs($rizky)->get($url)->assertOk()->assertSee('Rizky Pratama');
+        }
+        $pdf = $this->actingAs($rizky)->get("/mahasiswa/hasil/{$hasil->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        $this->assertStringContainsString("hasil-konseling-{$rizky->nim}-{$hasil->id}.pdf", $pdf->headers->get('content-disposition'));
+
+        $dewi = $this->konselor();
+        $laporan = LaporanKonseling::whereHas('registrasi.slot', fn ($q) => $q->where('konselor_id', $dewi->konselor->id))->first();
+        foreach (['/konselor', '/konselor/riwayat', "/konselor/laporan/{$laporan->registrasi_id}/lihat"] as $url) {
+            $this->actingAs($dewi)->get($url)->assertOk()->assertSee('Dewi Anggraini');
+        }
+
+        $diajukan = LaporanKonseling::berstatus('Diajukan')->first();
+        foreach (['/admin', '/admin/peninjauan', '/admin/peninjauan?status=Revisi', "/admin/peninjauan/{$diajukan->id}", '/admin/slot', '/admin/konselor',
+            '/admin/master-data', '/admin/master-data?tabel=status_laporan', '/admin/audit-log', '/admin/audit-log?aksi=setujui_laporan&peran=admin'] as $url) {
+            $this->actingAs($this->admin())->get($url)->assertOk()->assertSee('Siti Rahmawati');
+        }
+    }
+
+    public function test_guests_and_wrong_roles_are_blocked(): void
+    {
+        $this->get('/mahasiswa')->assertRedirect('/masuk');
+        $this->get('/admin')->assertRedirect('/admin/masuk');
+        $this->actingAs($this->mahasiswa())->get('/admin')->assertForbidden();
+        $this->actingAs($this->konselor())->get('/mahasiswa')->assertForbidden();
+    }
+
+    public function test_admin_login_requires_correct_password(): void
+    {
+        $this->post('/admin/masuk', ['email' => 'admin.konseling@telkomuniversity.ac.id', 'password' => 'salah'])->assertSessionHasErrors('email');
+        $this->post('/admin/masuk', ['email' => 'admin.konseling@telkomuniversity.ac.id', 'password' => 'password'])->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($this->admin());
+    }
+
+    public function test_dev_sso_logs_in_demo_accounts(): void
+    {
+        $this->get('/masuk/sso?peran=konselor')->assertRedirect('/konselor');
+        $this->assertAuthenticatedAs($this->konselor());
+    }
+
+    public function test_registration_succeeds_once_and_second_student_is_rejected(): void
+    {
+        $slot = SlotJadwal::where('aktif', true)->where('mulai', '>', now()->addDay())->doesntHave('registrasiAktif')->first();
+        $form = ['slot_jadwal_id' => $slot->id, 'jenis_layanan_id' => 1];
+
+        $this->actingAs($this->mahasiswa())->post('/mahasiswa/registrasi', $form)->assertSessionHas('berhasil');
+        $other = User::where('peran', 'mahasiswa')->where('id', '!=', $this->mahasiswa()->id)->first();
+        $this->actingAs($other)->post('/mahasiswa/registrasi', $form)->assertSessionHas('diambil');
+
+        $this->assertSame(1, Registrasi::where('slot_jadwal_id', $slot->id)->where('status', 'aktif')->count());
+        $this->assertDatabaseHas('audit_log', ['aksi' => 'registrasi', 'pengguna_id' => $this->mahasiswa()->id]);
+    }
+
+    public function test_student_cannot_book_two_sessions_at_the_same_time(): void
+    {
+        $rizky = $this->mahasiswa();
+        $mine = $rizky->registrasi()->where('status', 'aktif')->whereHas('slot', fn ($q) => $q->where('mulai', '>', now()))->first()->slot;
+        $sameTime = SlotJadwal::where('mulai', $mine->mulai)->where('konselor_id', '!=', $mine->konselor_id)->doesntHave('registrasiAktif')->first()
+            ?? SlotJadwal::create(['konselor_id' => \App\Models\Konselor::where('id', '!=', $mine->konselor_id)->value('id'), 'mulai' => $mine->mulai, 'selesai' => $mine->selesai]);
+
+        $this->actingAs($rizky)->post('/mahasiswa/registrasi', ['slot_jadwal_id' => $sameTime->id, 'jenis_layanan_id' => 1])->assertSessionHasErrors('slot');
+        $this->assertFalse($sameTime->registrasiAktif()->exists());
+    }
+
+    public function test_status_dates_come_from_audit_log_not_draft_saves(): void
+    {
+        $revisi = LaporanKonseling::berstatus('Revisi')->first();
+        $dikembalikan = $revisi->waktuStatus('Revisi');
+        $konselor = $revisi->registrasi->slot->konselor->pengguna;
+        Carbon::setTestNow('2026-12-01 15:00:00');
+        $this->actingAs($konselor)->post("/konselor/laporan/{$revisi->registrasi_id}", [
+            'tanggal_laporan' => $revisi->tanggal_laporan->toDateString(), 'jenis_layanan_id' => $revisi->jenis_layanan_id,
+            'kategori_keluhan_id' => $revisi->kategori_keluhan_id, 'tingkat_urgensi_id' => $revisi->tingkat_urgensi_id,
+            'keluhan_utama' => $revisi->keluhan_utama, 'rencana_tindak_lanjut' => 'Rencana diperbaiki.', 'aksi' => 'draf',
+        ]);
+
+        $this->assertSame('Revisi', $revisi->fresh()->status());
+        $this->actingAs($konselor)->get('/konselor')->assertSee('Perbaiki'); // muncul di "Perlu dilaporkan"
+        $this->actingAs($this->admin())->get('/admin/peninjauan?status=Revisi')->assertSee($dikembalikan->translatedFormat('j M Y'));
+    }
+
+    public function test_cancellation_respects_12_hour_limit_and_ownership(): void
+    {
+        $rizky = $this->mahasiswa();
+        $reg = $rizky->registrasi()->where('status', 'aktif')->whereHas('slot', fn ($q) => $q->where('mulai', '>', now()))->first();
+
+        $this->actingAs(User::where('peran', 'mahasiswa')->where('id', '!=', $rizky->id)->first())->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertForbidden();
+
+        Carbon::setTestNow($reg->slot->mulai->copy()->subHours(11));
+        $this->actingAs($rizky)->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertSessionHasErrors('batal');
+
+        Carbon::setTestNow($reg->slot->mulai->copy()->subHours(13));
+        $this->actingAs($rizky)->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertSessionHas('status');
+        $this->assertSame('dibatalkan', $reg->fresh()->status);
+    }
+
+    public function test_student_cannot_open_another_students_result(): void
+    {
+        $other = LaporanKonseling::berstatus('Disetujui')->whereHas('registrasi', fn ($q) => $q->where('mahasiswa_id', '!=', $this->mahasiswa()->id))->first();
+        $this->actingAs($this->mahasiswa())->get("/mahasiswa/hasil/{$other->id}")->assertNotFound();
+        $mine = LaporanKonseling::berstatus('Disetujui')->whereHas('registrasi', fn ($q) => $q->where('mahasiswa_id', $this->mahasiswa()->id))->first();
+        $this->actingAs($this->mahasiswa())->get("/mahasiswa/hasil/{$mine->id}")->assertDontSee('Tingkat urgensi');
+    }
+
+    public function test_counselor_cannot_open_another_counselors_report(): void
+    {
+        $dewi = $this->konselor();
+        $foreign = LaporanKonseling::whereHas('registrasi.slot', fn ($q) => $q->where('konselor_id', '!=', $dewi->konselor->id))->first();
+        $this->actingAs($dewi)->get("/konselor/laporan/{$foreign->registrasi_id}/lihat")->assertNotFound();
+    }
+
+    public function test_counselor_fills_and_submits_report(): void
+    {
+        $reg = Registrasi::where('status', 'aktif')->doesntHave('laporan')->whereHas('slot', fn ($q) => $q->where('mulai', '<', now()))->first();
+        $dewi = $reg->slot->konselor->pengguna; // konselor pemilik sesi yang belum dilaporkan
+        $form = ['tanggal_laporan' => now()->toDateString(), 'jenis_layanan_id' => 1, 'kategori_keluhan_id' => 1, 'tingkat_urgensi_id' => 2,
+            'keluhan_utama' => 'Sulit fokus belajar.', 'rencana_tindak_lanjut' => 'Sesi lanjutan dua minggu lagi.'];
+
+        $this->actingAs($dewi)->post("/konselor/laporan/{$reg->id}", ['keluhan_utama' => ''] + $form)->assertSessionHasErrors('keluhan_utama');
+        $this->actingAs($dewi)->post("/konselor/laporan/{$reg->id}", ['tanggal_laporan' => $reg->slot->mulai->copy()->subDay()->toDateString()] + $form)->assertSessionHasErrors('tanggal_laporan');
+
+        $this->actingAs($dewi)->post("/konselor/laporan/{$reg->id}", $form + ['aksi' => 'draf']);
+        $this->assertSame('Draf', $reg->fresh()->laporan->status());
+        $this->actingAs($dewi)->post("/konselor/laporan/{$reg->id}", $form + ['aksi' => 'ajukan'])->assertRedirect('/konselor/riwayat');
+        $this->assertSame('Diajukan', $reg->fresh()->laporan->status());
+        $this->actingAs($dewi)->post("/konselor/laporan/{$reg->id}", $form + ['aksi' => 'draf'])->assertForbidden();
+    }
+
+    public function test_admin_returns_with_note_and_approves(): void
+    {
+        [$a, $b] = LaporanKonseling::berstatus('Diajukan')->take(2)->get();
+
+        $this->actingAs($this->admin())->post("/admin/peninjauan/{$a->id}", ['aksi' => 'kembalikan'])->assertSessionHasErrors('catatan_revisi');
+        $this->actingAs($this->admin())->post("/admin/peninjauan/{$a->id}", ['aksi' => 'kembalikan', 'catatan_revisi' => 'Lengkapi rencana.']);
+        $this->assertSame('Revisi', $a->fresh()->status());
+
+        $this->actingAs($this->admin())->post("/admin/peninjauan/{$b->id}", ['aksi' => 'setujui']);
+        $this->assertSame('Disetujui', $b->fresh()->status());
+        $this->assertNotNull($b->fresh()->disetujui_pada);
+        $this->actingAs($this->admin())->post("/admin/peninjauan/{$b->id}", ['aksi' => 'setujui'])->assertForbidden();
+    }
+
+    public function test_admin_slot_overlap_is_rejected(): void
+    {
+        $dewi = $this->konselor()->konselor;
+        $form = ['konselor_id' => $dewi->id, 'tanggal' => '2026-12-21', 'jam_mulai' => '09:00', 'jam_selesai' => '10:00', 'lokasi' => 'Onsite, Ruang Konseling'];
+        $this->actingAs($this->admin())->post('/admin/slot', $form)->assertSessionHas('status');
+        $this->actingAs($this->admin())->post('/admin/slot', ['jam_mulai' => '09:00', 'jam_selesai' => '11:00'] + $form)->assertSessionHasErrors('jam_mulai');
+    }
+
+    public function test_admin_registers_counselor_with_campus_email_only(): void
+    {
+        $this->actingAs($this->admin())->post('/admin/konselor', ['email' => 'baru@gmail.com', 'nama' => 'Baru, M.Psi.'])->assertSessionHasErrors('email');
+        $this->actingAs($this->admin())->post('/admin/konselor', ['email' => 'baru@telkomuniversity.ac.id', 'nama' => 'Baru, M.Psi.'])->assertSessionHas('status');
+        $this->assertDatabaseHas('pengguna', ['email' => 'baru@telkomuniversity.ac.id', 'peran' => 'konselor', 'password' => null]);
+    }
+
+    public function test_master_data_is_deactivated_not_deleted_and_status_is_locked(): void
+    {
+        $this->actingAs($this->admin())->post('/admin/master-data/kategori_keluhan/1/status');
+        $this->assertDatabaseHas('kategori_keluhan', ['id' => 1, 'aktif' => false]);
+        $this->actingAs($this->admin())->post('/admin/master-data/status_laporan', ['nama' => 'Arsip'])->assertForbidden();
+    }
+}

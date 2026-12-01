@@ -1,0 +1,120 @@
+{{-- Figma: Mahasiswa / Registrasi Konseling (4:2) + state Konfirmasi (9:207), Berhasil (9:315), Slot Sudah Diambil (9:410) --}}
+@php
+    $summary = $dipilih ? [
+        'Konselor' => $konselor->pengguna->nama,
+        'Jenis layanan' => $layanan->nama,
+        'Tanggal' => $dipilih->mulai->translatedFormat('l, j M Y'),
+        'Waktu' => $dipilih->mulai->format('H.i').'–'.$dipilih->selesai->format('H.i').' WIB',
+        'Lokasi' => $dipilih->lokasi,
+    ] : [];
+@endphp
+<x-layouts.app title="Registrasi Konseling" role="mahasiswa" active="registrasi">
+    <x-page-header title="Registrasi Konseling" subtitle="Pilih konselor dan jadwal yang tersedia. Satu slot hanya dapat digunakan oleh satu mahasiswa." />
+
+    <div class="grid items-start gap-6 xl:grid-cols-[1fr_360px]">
+        <x-card class="flex flex-col gap-5">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold">
+                <span class="flex size-6 items-center justify-center rounded-full bg-primary text-xs text-text-on-primary">1</span>
+                Pilih konselor dan jenis layanan
+            </h2>
+            <form method="get" action="{{ route('mahasiswa.registrasi') }}" class="grid gap-4 sm:grid-cols-2">
+                <x-field type="select" label="Konselor" name="konselor" required :value="$konselor?->id" onchange="this.form.submit()"
+                    :options="$konselorList->mapWithKeys(fn ($k) => [$k->id => $k->pengguna->nama])->all()" />
+                <x-field type="select" label="Jenis layanan" name="layanan" required :value="$layanan?->id" onchange="this.form.submit()"
+                    :options="$layananList->pluck('nama', 'id')->all()" />
+                <noscript><x-button type="submit" variant="secondary">Terapkan</x-button></noscript>
+            </form>
+
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold">
+                <span class="flex size-6 items-center justify-center rounded-full bg-primary text-xs text-text-on-primary">2</span>
+                Pilih tanggal dan waktu
+            </h2>
+            @if ($days->isEmpty())
+                <x-note>Konselor ini belum memiliki slot yang tersedia. Pilih konselor lain.</x-note>
+            @else
+                <div class="grid grid-cols-5 gap-2">
+                    @foreach ($days as $day)
+                        @php $d = \Illuminate\Support\Carbon::parse($day); @endphp
+                        <x-day-chip :day="$d->translatedFormat('D')" :date="$d->day" :month="$d->translatedFormat('M')" :selected="$day === $tanggal"
+                            :href="route('mahasiswa.registrasi', [...$query, 'tanggal' => $day])" />
+                    @endforeach
+                </div>
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    @foreach ($slots as $slot)
+                        <x-time-slot :time="$slot->mulai->format('H.i')" :href="route('mahasiswa.registrasi', [...$query, 'slot' => $slot->id])"
+                            :status="$slot->registrasiAktif ? 'terisi' : ($dipilih?->id === $slot->id ? 'dipilih' : 'tersedia')" />
+                    @endforeach
+                </div>
+                <ul class="flex flex-wrap gap-5 text-xs text-text-secondary">
+                    <li class="flex items-center gap-2"><span class="size-3 rounded-[3px] border border-border-strong bg-surface"></span>Tersedia</li>
+                    <li class="flex items-center gap-2"><span class="size-3 rounded-[3px] border-2 border-primary bg-primary-subtle"></span>Dipilih</li>
+                    <li class="flex items-center gap-2"><span class="size-3 rounded-[3px] border border-border bg-surface-muted"></span>Terisi (tidak dapat dipilih)</li>
+                </ul>
+            @endif
+        </x-card>
+
+        <x-card class="flex flex-col gap-1">
+            <h2 class="mb-1 text-[15px] font-semibold">Ringkasan registrasi</h2>
+            @if ($dipilih)
+                <dl class="divide-y divide-border">
+                    @foreach ($summary as $term => $value)
+                        <div class="flex justify-between gap-4 py-2.5 text-[13px]">
+                            <dt class="text-text-secondary">{{ $term }}</dt>
+                            <dd class="text-right font-semibold">{{ $value }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            @else
+                <p class="py-2 text-[13px] text-text-secondary">Pilih slot waktu untuk melihat ringkasan.</p>
+            @endif
+            <x-note tone="info" icon="lock" class="my-3">Jadwal dikunci saat Anda menekan konfirmasi. Jika slot sudah diambil mahasiswa lain, Anda diminta memilih slot lain.</x-note>
+            <x-button :href="$dipilih ? route('mahasiswa.registrasi', [...$query, 'slot' => $dipilih->id, 'konfirmasi' => 1]) : null" :disabled="! $dipilih" class="w-full">Konfirmasi Registrasi</x-button>
+            <p class="mt-2 text-center text-xs text-text-secondary">Pembatalan dapat dilakukan paling lambat 12 jam sebelum sesi dimulai.</p>
+        </x-card>
+    </div>
+
+    <x-slot:modal>
+        @if ($modal === 'konfirmasi')
+            <x-modal title="Konfirmasi registrasi" subtitle="Pastikan detail berikut sudah benar sebelum jadwal dikunci.">
+                <dl class="mt-4 divide-y divide-border">
+                    @foreach ($summary as $term => $value)
+                        <div class="flex justify-between gap-4 py-2.5 text-[13px]">
+                            <dt class="text-text-secondary">{{ $term }}</dt>
+                            <dd class="text-right font-semibold">{{ $value }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <x-note tone="warning" class="mt-4">Pembatalan dapat dilakukan paling lambat {{ $dipilih->mulai->copy()->subHours(12)->translatedFormat('l, j M Y \p\u\k\u\l H.i') }} WIB (12 jam sebelum sesi).</x-note>
+                <form method="post" action="{{ route('mahasiswa.daftar') }}" class="mt-4 flex justify-end gap-3">
+                    @csrf
+                    <input type="hidden" name="slot_jadwal_id" value="{{ $dipilih->id }}">
+                    <input type="hidden" name="jenis_layanan_id" value="{{ $layanan->id }}">
+                    <input type="hidden" name="konselor" value="{{ $konselor->id }}">
+                    <input type="hidden" name="tanggal" value="{{ $tanggal }}">
+                    <x-button variant="ghost" :href="route('mahasiswa.registrasi', [...$query, 'slot' => $dipilih->id])">Kembali</x-button>
+                    <x-button type="submit">Ya, Daftarkan</x-button>
+                </form>
+            </x-modal>
+        @elseif ($modal === 'berhasil')
+            <x-modal title="Registrasi berhasil" class="max-w-[440px] text-center">
+                <x-slot:icon>
+                    <span class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-success-subtle text-success"><x-icon name="check" class="size-6" /></span>
+                </x-slot:icon>
+                <p class="mt-1 text-sm leading-[21px] text-text-secondary">Sesi Anda pada {{ $berhasil->slot->mulai->translatedFormat('l, j M Y \p\u\k\u\l H.i') }} WIB bersama {{ $berhasil->slot->konselor->pengguna->nama }} sudah terjadwal.</p>
+                <x-note tone="info" class="mt-4 text-left">Ringkasan jadwal juga dikirim ke email kampus Anda.</x-note>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                    <x-button variant="ghost" :href="route('mahasiswa.beranda')">Ke Beranda</x-button>
+                    <x-button :href="route('mahasiswa.riwayat')">Lihat Riwayat</x-button>
+                </div>
+            </x-modal>
+        @elseif ($modal === 'diambil')
+            <x-modal title="Slot sudah diambil" class="max-w-[440px] text-center">
+                <x-slot:icon>
+                    <span class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-warning-subtle text-warning"><x-icon name="alert" class="size-6" /></span>
+                </x-slot:icon>
+                <p class="mt-1 text-sm leading-[21px] text-text-secondary">Slot yang Anda pilih baru saja diambil mahasiswa lain. Jadwal Anda belum terdaftar, silakan pilih slot lain.</p>
+                <x-button :href="route('mahasiswa.registrasi', $query)" class="mt-4 w-full">Pilih Slot Lain</x-button>
+            </x-modal>
+        @endif
+    </x-slot:modal>
+</x-layouts.app>
