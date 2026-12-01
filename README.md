@@ -33,7 +33,7 @@ php artisan test
    DB_USERNAME=postgres.<project-ref> DB_PASSWORD=<sandi-db> DB_SSLMODE=require \
    SEED_ADMIN_PASSWORD=<sandi-admin-baru> php artisan migrate:fresh --seed --force
    ```
-3. Vercel → Import repo. `vercel.json` sudah mengatur runtime `vercel-php`, path `/tmp`, dan `DB_CONNECTION=pgsql`. Isi Environment Variables:
+3. Vercel → Import repo. `vercel.json` sudah mengatur runtime `vercel-php`, region `hnd1` (Tokyo, sama dengan Supabase `ap-northeast-1`; ganti jika region Supabase berbeda), session cookie, path `/tmp`, dan `DB_CONNECTION=pgsql`. Isi Environment Variables:
    `APP_KEY` (hasil `php artisan key:generate --show`), `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `APP_LOCALE=id`, `DEMO_LOGIN=true`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
 4. Aset CSS/JS diambil dari `public/build` yang ikut di-commit. Setelah mengubah tampilan, jalankan `npm run build` lalu commit.
 

@@ -1,5 +1,6 @@
 {
   "framework": null,
+  "regions": ["hnd1"],
   "outputDirectory": "public",
   "buildCommand": "",
   "installCommand": "",
@@ -20,7 +21,7 @@
     "APP_ROUTES_CACHE": "/tmp/routes.php",
     "APP_SERVICES_CACHE": "/tmp/services.php",
     "LOG_CHANNEL": "stderr",
-    "SESSION_DRIVER": "database",
+    "SESSION_DRIVER": "cookie",
     "CACHE_STORE": "database",
     "QUEUE_CONNECTION": "sync",
     "DB_CONNECTION": "pgsql",
