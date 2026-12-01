@@ -12,6 +12,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['peran' => \App\Http\Middleware\EnsurePeran::class]);
+        // Vercel meneruskan request lewat proxy; baca X-Forwarded-Proto agar URL aset/form ikut https
+        $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo(fn () => route('masuk'));
         $middleware->redirectUsersTo(fn ($request) => route(
             ['mahasiswa' => 'mahasiswa.beranda', 'konselor' => 'konselor.jadwal', 'admin' => 'admin.beranda'][$request->user()->peran]
