@@ -3,7 +3,7 @@
     <x-page-header title="Laporan Hasil Konseling" subtitle="Laporan yang sudah diajukan tidak dapat diubah kecuali dikembalikan admin untuk revisi.">
         <x-slot:breadcrumb>
             <nav aria-label="Breadcrumb" class="mb-6 text-[13px] text-text-secondary">
-                <a href="{{ route('konselor.riwayat') }}" class="text-primary">Riwayat Laporan</a> <span class="mx-1">/</span> Lihat Laporan
+                <a href="{{ route('konselor.riwayat') }}" class="-my-3 inline-block py-3 leading-5 text-primary">Riwayat Laporan</a> <span class="mx-1">/</span> Lihat Laporan
             </nav>
         </x-slot:breadcrumb>
         <x-report-status :status="$r['status']" class="self-end" />

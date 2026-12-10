@@ -1,23 +1,23 @@
-{{-- Kerangka halaman setelah login: Top Bar + sidebar per peran (dari frame Figma) --}}
+{{-- Kerangka halaman setelah login: sidebar kaca melayang (desktop) / bilah atas + menu geser (ponsel) + area kerja --}}
 @props(['title', 'role', 'active'])
 @php
     $menus = [
         'mahasiswa' => [
-            'beranda' => ['Beranda', 'home', 'mahasiswa.beranda'],
-            'registrasi' => ['Registrasi Konseling', 'calendar-plus', 'mahasiswa.registrasi'],
-            'riwayat' => ['Riwayat Konseling', 'history', 'mahasiswa.riwayat'],
+            'beranda' => ['Beranda', 'home', 'mahasiswa.beranda', 'Beranda'],
+            'registrasi' => ['Registrasi Konseling', 'calendar-plus', 'mahasiswa.registrasi', 'Registrasi'],
+            'riwayat' => ['Riwayat Konseling', 'history', 'mahasiswa.riwayat', 'Riwayat'],
         ],
         'konselor' => [
-            'jadwal' => ['Jadwal Sesi', 'calendar', 'konselor.jadwal'],
-            'riwayat' => ['Riwayat Laporan', 'clipboard-list', 'konselor.riwayat'],
+            'jadwal' => ['Jadwal Sesi', 'calendar', 'konselor.jadwal', 'Jadwal'],
+            'riwayat' => ['Riwayat Laporan', 'clipboard-list', 'konselor.riwayat', 'Laporan'],
         ],
         'admin' => [
-            'beranda' => ['Beranda', 'home', 'admin.beranda'],
-            'slot' => ['Kelola Jadwal & Slot', 'calendar', 'admin.slot'],
-            'konselor' => ['Kelola Konselor', 'users', 'admin.konselor'],
-            'peninjauan' => ['Peninjauan Laporan', 'file-check', 'admin.peninjauan'],
-            'master' => ['Master Data', 'clipboard-list', 'admin.master'],
-            'audit' => ['Audit Log', 'history', 'admin.audit'],
+            'beranda' => ['Beranda', 'home', 'admin.beranda', 'Beranda'],
+            'slot' => ['Kelola Jadwal & Slot', 'calendar', 'admin.slot', 'Slot'],
+            'konselor' => ['Kelola Konselor', 'users', 'admin.konselor', 'Konselor'],
+            'peninjauan' => ['Peninjauan Laporan', 'file-check', 'admin.peninjauan', 'Tinjau'],
+            'master' => ['Master Data', 'clipboard-list', 'admin.master', 'Master'],
+            'audit' => ['Audit Log', 'history', 'admin.audit', 'Audit'],
         ],
     ];
     $user = auth()->user();
@@ -33,37 +33,73 @@
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen">
-    <header class="sticky top-0 z-40 flex h-16 items-center gap-3 bg-primary px-4 lg:px-8">
-        <a href="{{ route(reset($menus[$role])[2]) }}"><x-brand /></a>
-        <div class="ml-auto hidden text-right text-text-on-primary sm:block">
-            <p class="text-sm font-semibold leading-[17px]">{{ $userName }}</p>
-            <p class="text-xs opacity-90">{{ $userMeta }}</p>
+<body class="lg:flex">
+    <a href="#konten" class="fixed -left-[9999px] top-4 z-[60] rounded-full bg-primary px-4 py-3 text-text-on-primary focus:left-4">Lewati ke konten</a>
+
+    {{-- Ponsel & tablet: bilah atas kompak + menu bawah. Desktop (lg): sidebar kaca melayang --}}
+    <aside class="sticky top-0 z-30 p-3 [view-transition-name:sidebar] lg:h-screen lg:w-72 lg:shrink-0 lg:p-4">
+        <div class="glass-strong flex flex-col rounded-lg lg:glass lg:h-full lg:p-4">
+            <div class="flex items-center gap-3 px-3 py-2 lg:px-2 lg:pt-2 lg:pb-1">
+                <a href="{{ route(reset($menus[$role])[2]) }}" class="rounded-lg py-0.5"><x-brand /></a>
+                <x-avatar :initials="$initials" size="sm" tone="dark" class="ml-auto lg:hidden" />
+            </div>
+
+            <nav aria-label="Menu utama" class="hidden lg:mt-8 lg:flex lg:flex-col lg:gap-1">
+                @foreach ($menus[$role] as $key => [$label, $icon, $routeName])
+                    <x-nav-item :href="route($routeName)" :icon="$icon" :active="$key === $active">{{ $label }}</x-nav-item>
+                @endforeach
+            </nav>
+
+            <div class="mt-auto hidden flex-col gap-2 lg:flex">
+                <div class="panel-dark flex items-center gap-3 rounded-lg p-3">
+                    <x-avatar :initials="$initials" size="sm" tone="glass" />
+                    <div class="min-w-0">
+                        <p class="truncate text-[13px] font-semibold">{{ $userName }}</p>
+                        <p class="truncate text-xs text-text-on-primary/75">{{ $userMeta }}</p>
+                    </div>
+                </div>
+                <form method="post" action="{{ route('keluar') }}">
+                    @csrf
+                    <button type="submit" class="flex h-11 w-full items-center gap-3 rounded-full px-4 text-sm text-text-secondary transition-colors hover:bg-surface/70 hover:text-text">
+                        <x-icon name="log-out" class="size-[18px]" />Keluar
+                    </button>
+                </form>
+            </div>
         </div>
-        <span class="ml-auto flex size-9 items-center justify-center rounded-full bg-surface text-[13px] font-bold text-primary sm:ml-0">{{ $initials }}</span>
-    </header>
-    <div class="lg:flex">
-        <nav aria-label="Menu utama" class="flex gap-1 overflow-x-auto border-b border-border bg-surface px-4 py-2 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-6">
-            @foreach ($menus[$role] as $key => [$label, $icon, $routeName])
-                <x-nav-item :href="route($routeName)" :icon="$icon" :active="$key === $active" class="shrink-0">{{ $label }}</x-nav-item>
-            @endforeach
-            <form method="post" action="{{ route('keluar') }}" class="shrink-0 lg:mt-auto">
-                @csrf
-                <button type="submit" class="flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm text-text-secondary hover:bg-surface-muted">
-                    <x-icon name="log-out" />Keluar
-                </button>
-            </form>
-        </nav>
-        <main class="flex min-w-0 flex-1 flex-col gap-6 px-4 py-8 lg:px-10">
+    </aside>
+
+    <nav aria-label="Menu utama" class="glass-strong fixed inset-x-0 bottom-0 z-40 flex justify-around gap-1 rounded-t-lg px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden">
+        @foreach ($menus[$role] as $key => [$label, $icon, $routeName, $short])
+            <a href="{{ route($routeName) }}" @if ($key === $active) aria-current="page" @endif @class([
+                'flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] leading-tight transition-colors active:bg-primary-subtle',
+                'font-semibold text-primary' => $key === $active,
+                'text-text-secondary' => $key !== $active,
+            ])>
+                <span @class(['flex h-7 w-12 items-center justify-center rounded-full', 'bg-primary text-text-on-primary shadow-primary' => $key === $active])><x-icon :name="$icon" class="size-[18px]" /></span>
+                <span class="max-w-full truncate">{{ $short }}</span>
+            </a>
+        @endforeach
+    </nav>
+
+    <main id="konten" class="min-w-0 flex-1">
+        <div class="mx-auto flex max-w-[1180px] flex-col gap-6 px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:gap-8 sm:px-8 lg:px-10 lg:py-12" data-stagger>
             @if (session('status'))
-                <x-note tone="success" role="status" class="text-[13px]">{{ session('status') }}</x-note>
+                <x-note tone="success" role="status" data-autohide class="text-[13px]">{{ session('status') }}</x-note>
             @endif
             @if ($errors->any())
                 <x-note tone="danger" role="alert" class="text-[13px]">{{ $errors->first() }}</x-note>
             @endif
             {{ $slot }}
-        </main>
-    </div>
+
+            <form method="post" action="{{ route('keluar') }}" class="border-t border-white/70 pt-6 lg:hidden">
+                @csrf
+                <p class="text-xs text-text-secondary">Masuk sebagai <b class="text-text">{{ $userName }}</b> · {{ $userMeta }}</p>
+                <button type="submit" class="mt-1 inline-flex h-11 items-center gap-2 text-sm font-semibold text-primary">
+                    <x-icon name="log-out" class="size-4" />Keluar
+                </button>
+            </form>
+        </div>
+    </main>
     {{ $modal ?? '' }}
 </body>
 </html>

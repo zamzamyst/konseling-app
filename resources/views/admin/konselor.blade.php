@@ -4,7 +4,7 @@
         <x-button href="#tambah-konselor">Tambah Konselor</x-button>
     </x-page-header>
 
-    <div class="grid items-start gap-6 xl:grid-cols-[1fr_360px]">
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <x-table>
             <x-slot:head>
                 <th>Konselor</th><th>Spesialisasi</th><th>Slot aktif</th><th>Status</th><th class="text-right">Aksi</th>
@@ -19,10 +19,10 @@
                         <form method="post" action="{{ route('admin.konselor.status', $k) }}" class="inline-flex items-center gap-3">
                             @csrf
                             @if ($k->aktif)
-                                <a href="{{ route('admin.konselor', ['edit' => $k->id]) }}#tambah-konselor" class="text-primary">Ubah</a>
-                                <button type="submit" class="text-text-secondary">Nonaktifkan</button>
+                                <a href="{{ route('admin.konselor', ['edit' => $k->id]) }}#tambah-konselor" class="-my-3 inline-block py-3 leading-5 text-primary">Ubah</a>
+                                <button type="submit" class="-my-3 py-3 text-text-secondary">Nonaktifkan</button>
                             @else
-                                <button type="submit" class="text-primary">Aktifkan</button>
+                                <button type="submit" class="-my-3 inline-block py-3 leading-5 text-primary">Aktifkan</button>
                             @endif
                         </form>
                     </td>
@@ -31,7 +31,7 @@
         </x-table>
 
         <x-card id="tambah-konselor" class="flex flex-col gap-4">
-            <h2 class="text-base font-semibold">{{ $edit ? 'Ubah konselor' : 'Tambah konselor' }}</h2>
+            <h2 class="text-xl font-bold tracking-tight">{{ $edit ? 'Ubah konselor' : 'Tambah konselor' }}</h2>
             <form method="post" action="{{ route('admin.konselor.simpan', $edit) }}" class="flex flex-col gap-4">
                 @csrf
                 <x-field label="Email kampus" name="email" type="email" required placeholder="nama@telkomuniversity.ac.id"

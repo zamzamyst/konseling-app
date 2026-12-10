@@ -1,10 +1,10 @@
 @props(['title', 'subtitle' => null])
-<header class="flex flex-wrap items-start justify-between gap-4">
-    <div class="flex flex-col gap-1">
+<header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div class="flex max-w-[64ch] flex-col gap-2">
         {{ $breadcrumb ?? '' }}
-        <h1 class="text-2xl font-bold">{{ $title }}</h1>
+        <h1 class="text-[28px] font-bold leading-[1.1] tracking-tight sm:text-[32px]">{{ $title }}</h1>
         @if ($subtitle)
-            <p class="text-sm text-text-secondary">{{ $subtitle }}</p>
+            <p class="text-[15px] leading-relaxed text-text-secondary">{{ $subtitle }}</p>
         @endif
     </div>
     {{ $slot }}

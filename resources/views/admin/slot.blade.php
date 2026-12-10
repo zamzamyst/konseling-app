@@ -9,7 +9,7 @@
         <x-button href="#tambah-slot">Tambah Slot</x-button>
     </x-page-header>
 
-    <div class="grid items-start gap-6 xl:grid-cols-[1fr_360px]">
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div class="flex flex-col gap-4">
             <form method="get" action="{{ route('admin.slot') }}" class="grid gap-4 sm:grid-cols-2">
                 <x-field type="select" label="Konselor" name="konselor" :value="request('konselor', '')" onchange="this.form.submit()"
@@ -36,10 +36,10 @@
                                 <form method="post" action="{{ route('admin.slot.status', $s) }}" class="inline-flex items-center gap-3">
                                     @csrf
                                     @if ($s->aktif)
-                                        <a href="{{ route('admin.slot', [...$filter, 'edit' => $s->id]) }}#tambah-slot" class="text-primary">Ubah</a>
-                                        <button type="submit" class="text-text-secondary">Nonaktifkan</button>
+                                        <a href="{{ route('admin.slot', [...$filter, 'edit' => $s->id]) }}#tambah-slot" class="-my-3 inline-block py-3 leading-5 text-primary">Ubah</a>
+                                        <button type="submit" class="-my-3 py-3 text-text-secondary">Nonaktifkan</button>
                                     @else
-                                        <button type="submit" class="text-primary">Aktifkan</button>
+                                        <button type="submit" class="-my-3 inline-block py-3 leading-5 text-primary">Aktifkan</button>
                                     @endif
                                 </form>
                             @endif
@@ -52,7 +52,7 @@
         </div>
 
         <x-card id="tambah-slot" class="flex flex-col gap-4">
-            <h2 class="text-base font-semibold">{{ $edit ? 'Ubah slot' : 'Tambah slot' }}</h2>
+            <h2 class="text-xl font-bold tracking-tight">{{ $edit ? 'Ubah slot' : 'Tambah slot' }}</h2>
             <form method="post" action="{{ route('admin.slot.simpan', $edit) }}" class="flex flex-col gap-4">
                 @csrf
                 <x-field type="select" label="Konselor" name="konselor_id" required :options="$konselorOpsi" :value="old('konselor_id', $edit?->konselor_id)" placeholder="Pilih konselor" />

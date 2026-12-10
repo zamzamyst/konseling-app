@@ -3,7 +3,7 @@
     <x-page-header title="Jadwal Sesi" subtitle="Sesi konseling Anda dan laporan yang perlu diisi setelah sesi selesai." />
 
     <section class="flex flex-col gap-3">
-        <h2 class="flex items-center gap-2 text-base font-semibold">Perlu dilaporkan <x-badge tone="primary">{{ $perlu->count() }}</x-badge></h2>
+        <h2 class="flex items-center gap-3 text-xl font-bold tracking-tight">Perlu dilaporkan <x-badge tone="primary">{{ $perlu->count() }}</x-badge></h2>
         <x-table>
             <x-slot:head>
                 <th>Mahasiswa</th><th>Waktu sesi</th><th>Layanan</th><th>Status laporan</th><th class="text-right">Aksi</th>
@@ -35,7 +35,7 @@
     </section>
 
     <section class="flex flex-col gap-3">
-        <h2 class="text-base font-semibold">Sesi mendatang</h2>
+        <h2 class="text-xl font-bold tracking-tight">Sesi mendatang</h2>
         <x-table>
             <x-slot:head>
                 <th>Mahasiswa</th><th>Waktu sesi</th><th>Layanan</th><th>Status</th><th class="text-right">Lokasi</th>

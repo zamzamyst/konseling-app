@@ -37,14 +37,119 @@
     --radius-lg: 12px;
 
     --shadow-modal: 0 12px 32px 0 rgb(0 0 0 / 0.18);
+    /* Gaya kaca dari redesign (repo fork Konseling-Caps), bayangan diturunkan dari --color-primary */
+    --shadow-glass: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 18px 40px -22px rgb(94 22 33 / 0.28);
+    --shadow-float: 0 24px 60px -24px rgb(94 22 33 / 0.35);
+    --shadow-primary: 0 12px 24px -12px rgb(122 31 43 / 0.85);
+    --shadow-primary-strong: 0 16px 30px -12px rgb(122 31 43 / 0.95);
+
+    --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    --animate-fade: fade .3s ease-out both;
+    --animate-pop: pop .38s var(--ease-soft) 60ms both;
+    --animate-float: float 6s ease-in-out infinite;
+    --animate-marquee: marquee 38s linear infinite;
+    --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+}
+
+/* Di luar @theme agar selalu ikut ter-build (dipakai juga oleh CSS biasa & JS) */
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes pulse-dot { 50% { opacity: .5; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Panel kaca buram di atas kanvas bergradien */
+@utility glass {
+    background: rgb(255 255 255 / 0.62);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    border: 1px solid rgb(255 255 255 / 0.75);
+    box-shadow: var(--shadow-glass);
+}
+@utility glass-strong {
+    background: rgb(255 255 255 / 0.85);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+    border: 1px solid rgb(255 255 255 / 0.9);
+    box-shadow: var(--shadow-float);
+}
+/* Blok gading: kaca dengan semburat primary-subtle, untuk panel ringkasan/aksi */
+@utility glass-ivory {
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.85), rgb(247 236 238 / 0.92));
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    border: 1px solid rgb(255 255 255 / 0.75);
+    box-shadow: var(--shadow-glass);
+}
+/* Panel primary pekat: hanya untuk informasi terpenting di halaman */
+@utility panel-dark {
+    color: var(--color-text-on-primary);
+    background:
+        radial-gradient(28rem 18rem at 100% 0%, rgb(255 255 255 / 0.14) 0%, transparent 60%),
+        radial-gradient(20rem 14rem at 0% 100%, rgb(122 31 43 / 0.6) 0%, transparent 60%),
+        linear-gradient(160deg, var(--color-primary) 0%, var(--color-primary-hover) 72%);
+    box-shadow: 0 24px 50px -24px rgb(94 22 33 / 0.65);
 }
 
 @layer base {
     body {
-        @apply bg-bg text-text antialiased;
+        @apply min-h-screen bg-bg text-sm text-text antialiased;
+        background:
+            radial-gradient(60rem 40rem at 8% -10%, #ffffff 0%, transparent 60%),
+            radial-gradient(48rem 36rem at 100% 0%, rgb(122 31 43 / 0.10) 0%, transparent 55%),
+            radial-gradient(40rem 30rem at 55% 110%, rgb(122 31 43 / 0.06) 0%, transparent 60%),
+            linear-gradient(180deg, var(--color-bg) 0%, var(--color-surface-muted) 100%);
+        background-attachment: fixed;
     }
 
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-primary;
     }
+
+    ::selection {
+        @apply bg-primary text-text-on-primary;
+    }
+}
+
+/* Kilau lembut mengikuti kursor (posisi diisi JS lewat --gx/--gy) */
+[data-glow] { position: relative; isolation: isolate; }
+[data-glow]::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(22rem circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / 0.55), transparent 55%);
+    opacity: 0; transition: opacity .4s;
+}
+[data-glow]:hover::before { opacity: 1; }
+
+/* Masuk bertahap: JS memberi --i pada tiap blok konten di [data-stagger] */
+.reveal { animation: rise .6s var(--ease-soft) both; animation-delay: calc(var(--i, 0) * 70ms + 60ms); }
+
+/* Tombol sedang memproses (diberi JS saat formulir dikirim) */
+[data-busy] { pointer-events: none; opacity: .85; }
+.spinner { display: inline-block; width: 16px; height: 16px; border-radius: 999px; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+
+/* Tabel jadi tumpukan kartu di ponsel; label kolom diisi JS dari <th> ke data-label */
+@media (max-width: 767px) {
+    .table-reflow thead { display: none; }
+    .table-reflow tbody > tr { display: block; padding: 1rem 1.25rem; }
+    .table-reflow tbody > tr > td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .375rem 0 !important; white-space: normal !important; text-align: right; }
+    .table-reflow tbody > tr > td[data-label]::before { content: attr(data-label); flex-shrink: 0; font-size: 12px; font-weight: 400; color: var(--color-text-secondary); text-align: left; }
+    .table-reflow tbody > tr > td[colspan] { justify-content: center; text-align: center; }
+    .table-reflow tbody > tr > td > * { min-width: 0; }
+}
+
+/* Slot terisi: arsiran diagonal */
+.hatch { background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--color-border) 6px 7px); }
+
+/* Transisi antarhalaman (Chrome/Edge); browser lain langsung berpindah */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: .18s ease-in both reverse fade; }
+::view-transition-new(root) { animation: .32s var(--ease-soft) both fade; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

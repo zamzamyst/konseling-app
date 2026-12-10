@@ -3,7 +3,7 @@
     <x-page-header title="Tinjau Laporan Hasil Konseling" subtitle="Periksa kelengkapan dan kejelasan laporan sebelum diteruskan ke mahasiswa.">
         <x-slot:breadcrumb>
             <nav aria-label="Breadcrumb" class="mb-6 text-[13px] text-text-secondary">
-                <a href="{{ route('admin.peninjauan') }}" class="text-primary">Peninjauan Laporan</a> <span class="mx-1">/</span> Tinjau Laporan
+                <a href="{{ route('admin.peninjauan') }}" class="-my-3 inline-block py-3 leading-5 text-primary">Peninjauan Laporan</a> <span class="mx-1">/</span> Tinjau Laporan
             </nav>
         </x-slot:breadcrumb>
         <x-report-status :status="$r['status']" class="self-end" />
@@ -11,14 +11,14 @@
 
     <x-info-strip :items="['Mahasiswa' => $r['mahasiswa'].' · '.$r['nim'], 'Konselor' => $r['konselor'], 'Waktu sesi' => $r['waktu_sesi'], 'Jenis sesi' => 'Onsite']" />
 
-    <div class="grid items-start gap-6 xl:grid-cols-[1fr_360px]">
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <x-card>
             <x-report-fields :report="$r" />
         </x-card>
 
         <div class="flex flex-col gap-6">
-            <x-card class="flex flex-col gap-4">
-                <h2 class="text-base font-semibold">Keputusan</h2>
+            <x-card tone="ivory" class="flex flex-col gap-4">
+                <h2 class="text-xl font-bold tracking-tight">Keputusan</h2>
                 @if ($r['status'] === 'Diajukan')
                     <form class="flex flex-col gap-4" action="{{ route('admin.peninjauan.keputusan', $laporan) }}" method="post">
                         @csrf
@@ -36,9 +36,9 @@
                 @endif
             </x-card>
 
-            <x-card class="flex flex-col gap-3">
-                <h2 class="text-[15px] font-semibold">Riwayat status</h2>
-                <ol class="flex flex-col gap-3 border-l-2 border-border pl-4">
+            <x-card tone="solid" class="flex flex-col gap-4">
+                <h2 class="text-sm font-medium text-text-secondary">Riwayat status</h2>
+                <ol class="flex flex-col gap-4 border-l border-border-strong pl-4">
                     @foreach ($riwayat as $log)
                         <li class="flex flex-col gap-1">
                             <x-report-status :status="$log->status_sesudah" class="self-start" />

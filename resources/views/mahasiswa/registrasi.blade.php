@@ -11,10 +11,10 @@
 <x-layouts.app title="Registrasi Konseling" role="mahasiswa" active="registrasi">
     <x-page-header title="Registrasi Konseling" subtitle="Pilih konselor dan jadwal yang tersedia. Satu slot hanya dapat digunakan oleh satu mahasiswa." />
 
-    <div class="grid items-start gap-6 xl:grid-cols-[1fr_360px]">
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <x-card class="flex flex-col gap-5">
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold">
-                <span class="flex size-6 items-center justify-center rounded-full bg-primary text-xs text-text-on-primary">1</span>
+            <h2 class="flex items-center gap-3 text-[15px] font-semibold">
+                <span class="flex size-8 items-center justify-center rounded-full bg-primary text-sm text-text-on-primary">1</span>
                 Pilih konselor dan jenis layanan
             </h2>
             <form method="get" action="{{ route('mahasiswa.registrasi') }}" class="grid gap-4 sm:grid-cols-2">
@@ -25,8 +25,8 @@
                 <noscript><x-button type="submit" variant="secondary">Terapkan</x-button></noscript>
             </form>
 
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold">
-                <span class="flex size-6 items-center justify-center rounded-full bg-primary text-xs text-text-on-primary">2</span>
+            <h2 class="mt-3 flex items-center gap-3 border-t border-white/80 pt-7 text-[15px] font-semibold">
+                <span class="flex size-8 items-center justify-center rounded-full bg-primary text-sm text-text-on-primary">2</span>
                 Pilih tanggal dan waktu
             </h2>
             @if ($days->isEmpty())
@@ -45,18 +45,18 @@
                             :status="$slot->registrasiAktif ? 'terisi' : ($dipilih?->id === $slot->id ? 'dipilih' : 'tersedia')" />
                     @endforeach
                 </div>
-                <ul class="flex flex-wrap gap-5 text-xs text-text-secondary">
-                    <li class="flex items-center gap-2"><span class="size-3 rounded-[3px] border border-border-strong bg-surface"></span>Tersedia</li>
-                    <li class="flex items-center gap-2"><span class="size-3 rounded-[3px] border-2 border-primary bg-primary-subtle"></span>Dipilih</li>
-                    <li class="flex items-center gap-2"><span class="size-3 rounded-[3px] border border-border bg-surface-muted"></span>Terisi (tidak dapat dipilih)</li>
+                <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-secondary">
+                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-surface ring-1 ring-inset ring-border-strong"></span>Tersedia</li>
+                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-primary"></span>Dipilih</li>
+                    <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi (tidak dapat dipilih)</li>
                 </ul>
             @endif
         </x-card>
 
-        <x-card class="flex flex-col gap-1">
-            <h2 class="mb-1 text-[15px] font-semibold">Ringkasan registrasi</h2>
+        <x-card tone="ivory" class="flex flex-col gap-1 xl:sticky xl:top-8">
+            <h2 class="mb-1 text-xl font-bold tracking-tight">Ringkasan</h2>
             @if ($dipilih)
-                <dl class="divide-y divide-border">
+                <dl class="divide-y divide-text/10">
                     @foreach ($summary as $term => $value)
                         <div class="flex justify-between gap-4 py-2.5 text-[13px]">
                             <dt class="text-text-secondary">{{ $term }}</dt>
@@ -68,7 +68,7 @@
                 <p class="py-2 text-[13px] text-text-secondary">Pilih slot waktu untuk melihat ringkasan.</p>
             @endif
             <x-note tone="info" icon="lock" class="my-3">Jadwal dikunci saat Anda menekan konfirmasi. Jika slot sudah diambil mahasiswa lain, Anda diminta memilih slot lain.</x-note>
-            <x-button :href="$dipilih ? route('mahasiswa.registrasi', [...$query, 'slot' => $dipilih->id, 'konfirmasi' => 1]) : null" :disabled="! $dipilih" class="w-full">Konfirmasi Registrasi</x-button>
+            <x-button :href="$dipilih ? route('mahasiswa.registrasi', [...$query, 'slot' => $dipilih->id, 'konfirmasi' => 1]) : null" :disabled="! $dipilih" class="w-full">Konfirmasi registrasi</x-button>
             <p class="mt-2 text-center text-xs text-text-secondary">Pembatalan dapat dilakukan paling lambat 12 jam sebelum sesi dimulai.</p>
         </x-card>
     </div>
@@ -76,7 +76,7 @@
     <x-slot:modal>
         @if ($modal === 'konfirmasi')
             <x-modal title="Konfirmasi registrasi" subtitle="Pastikan detail berikut sudah benar sebelum jadwal dikunci.">
-                <dl class="mt-4 divide-y divide-border">
+                <dl class="mt-4 divide-y divide-text/10">
                     @foreach ($summary as $term => $value)
                         <div class="flex justify-between gap-4 py-2.5 text-[13px]">
                             <dt class="text-text-secondary">{{ $term }}</dt>

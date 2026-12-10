@@ -9,9 +9,9 @@
         <x-slot:breadcrumb>
             <nav aria-label="Breadcrumb" class="mb-6 text-[13px] text-text-secondary">
                 @if ($revisi)
-                    <a href="{{ route('konselor.riwayat') }}" class="text-primary">Riwayat Laporan</a> <span class="mx-1">/</span> Perbaiki Laporan
+                    <a href="{{ route('konselor.riwayat') }}" class="-my-3 inline-block py-3 leading-5 text-primary">Riwayat Laporan</a> <span class="mx-1">/</span> Perbaiki Laporan
                 @else
-                    <a href="{{ route('konselor.jadwal') }}" class="text-primary">Jadwal Sesi</a> <span class="mx-1">/</span> Formulir Laporan
+                    <a href="{{ route('konselor.jadwal') }}" class="-my-3 inline-block py-3 leading-5 text-primary">Jadwal Sesi</a> <span class="mx-1">/</span> Formulir Laporan
                 @endif
             </nav>
         </x-slot:breadcrumb>
@@ -40,9 +40,9 @@
                 <x-field type="select" label="Kategori keluhan" name="kategori_keluhan_id" required :options="$kategori" :value="$v('kategori_keluhan_id')" placeholder="Pilih kategori" />
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-2 text-[13px] font-semibold leading-4">Tingkat urgensi<span class="ml-1 text-primary" aria-hidden="true">*</span></legend>
-                    <div class="grid grid-cols-3 overflow-hidden rounded-md border border-border-strong">
+                    <div class="grid grid-cols-3 gap-1 rounded-full bg-surface/85 p-1 ring-1 ring-inset ring-border-strong">
                         @foreach ($urgensi as $id => $level)
-                            <label class="cursor-pointer border-border-strong py-3 text-center text-sm not-last:border-r has-checked:bg-primary has-checked:font-semibold has-checked:text-text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-primary">
+                            <label class="cursor-pointer rounded-full py-3 text-center lg:py-2.5 text-sm text-text-secondary transition-[transform,background-color,color] duration-200 ease-spring hover:text-text active:scale-[.97] has-checked:bg-primary has-checked:font-semibold has-checked:text-text-on-primary has-checked:shadow-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary">
                                 <input type="radio" name="tingkat_urgensi_id" value="{{ $id }}" class="sr-only" required @checked((string) $v('tingkat_urgensi_id') === (string) $id)>{{ $level }}
                             </label>
                         @endforeach

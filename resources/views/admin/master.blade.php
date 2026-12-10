@@ -4,7 +4,7 @@
 
     <x-filter-tabs route="admin.master" param="tabel" :active="$tabel" :items="$tabs" />
 
-    <div class="grid items-start gap-6 xl:grid-cols-[1fr_360px]">
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div class="flex flex-col gap-4">
             <x-table>
                 <x-slot:head>
@@ -20,10 +20,10 @@
                                 <form method="post" action="{{ route('admin.master.status', [$tabel, $n->id]) }}" class="inline-flex items-center gap-3">
                                     @csrf
                                     @if ($n->aktif)
-                                        <a href="{{ route('admin.master', ['tabel' => $tabel, 'edit' => $n->id]) }}#tambah-nilai" class="text-primary">Ubah</a>
-                                        <button type="submit" class="text-text-secondary">Nonaktifkan</button>
+                                        <a href="{{ route('admin.master', ['tabel' => $tabel, 'edit' => $n->id]) }}#tambah-nilai" class="-my-3 inline-block py-3 leading-5 text-primary">Ubah</a>
+                                        <button type="submit" class="-my-3 py-3 text-text-secondary">Nonaktifkan</button>
                                     @else
-                                        <button type="submit" class="text-primary">Aktifkan</button>
+                                        <button type="submit" class="-my-3 inline-block py-3 leading-5 text-primary">Aktifkan</button>
                                     @endif
                                 </form>
                             @else
@@ -40,7 +40,7 @@
 
         @if ($bisaDiubah)
             <x-card id="tambah-nilai" class="flex flex-col gap-4">
-                <h2 class="text-base font-semibold">{{ $edit ? 'Ubah' : 'Tambah' }} {{ strtolower($label) }}</h2>
+                <h2 class="text-xl font-bold tracking-tight">{{ $edit ? 'Ubah' : 'Tambah' }} {{ strtolower($label) }}</h2>
                 <form method="post" action="{{ route('admin.master.simpan', [$tabel, $edit?->id]) }}" class="flex flex-col gap-4">
                     @csrf
                     <x-field label="Nama nilai" name="nama" required maxlength="50" placeholder="Contoh: Keuangan" :value="old('nama', $edit?->nama)" hint="Nama harus unik dalam kategori ini." />
